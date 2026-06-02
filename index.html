@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AetherMorph</title>
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --glass-bg: rgba(8, 8, 16, 0.72);
+            --glass-border: rgba(255, 255, 255, 0.07);
+            --glass-highlight: rgba(255, 255, 255, 0.12);
+            --accent: #7eb8ff;
+            --accent-dim: rgba(126, 184, 255, 0.15);
+            --danger: #ff6b6b;
+            --success: #6bffb8;
+            --text-primary: rgba(255, 255, 255, 0.92);
+            --text-secondary: rgba(255, 255, 255, 0.45);
+            --text-muted: rgba(255, 255, 255, 0.22);
+            --font-ui: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #02020a;
+            font-family: var(--font-ui);
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+        }
+
+        canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        /* TOP BAR */
+        #topbar {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            gap: 1px;
+            background: var(--glass-bg);
+            border: 0.5px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 6px 8px;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+
+        .topbar-logo {
+            font-size: 11px;
+            letter-spacing: 0.2em;
+            color: var(--accent);
+            padding: 4px 12px;
+            border-right: 0.5px solid var(--glass-border);
+            margin-right: 4px;
+            user-select: none;
+        }
+
+        .topbar-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-family: var(--font-ui);
+            font-size: 10px;
+            letter-spacing: 0.08em;
+            padding: 5px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+
+        .topbar-btn:hover {
+            background: var(--glass-highlight);
+            color: var(--text-primary);
+        }
+
+        .topbar-btn.active {
+            background: var(--accent-dim);
+            color: var(--accent);
+        }
+
+        /* LEFT PANEL */
+        #panel-left {
+            position: fixed;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 220px;
+        }
+
+        .glass-card {
+            background: var(--glass-bg);
+            border: 0.5px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 14px 16px;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+
+        .card-title {
+            font-size: 9px;
+            letter-spacing: 0.18em;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            font-size: 10px;
+            color: var(--text-secondary);
+            letter-spacing: 0.06em;
+        }
+
+        .stat-value {
+            font-size: 12px;
+            color: var(--text-primary);
+        }
+
+        .stat-value.accent {
+            color: var(--accent);
+        }
+
+        .stat-value.good {
+            color: var(--success);
+        }
+
+        .slider-row {
+            margin-bottom: 10px;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            color: var(--text-secondary);
+            letter-spacing: 0.06em;
+            margin-bottom: 5px;
+        }
+
+        input[type=range] {
+            width: 100%;
+            height: 2px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: var(--glass-highlight);
+            border-radius: 2px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 6px rgba(126, 184, 255, 0.5);
+        }
+
+        /* RIGHT PANEL */
+        #panel-right {
+            position: fixed;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 100;
+            width: 200px;
+        }
+
+        .mode-btn {
+            width: 100%;
+            background: transparent;
+            border: 0.5px solid var(--glass-border);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            font-family: var(--font-ui);
+            font-size: 10px;
+            letter-spacing: 0.08em;
+            padding: 8px 12px;
+            cursor: pointer;
+            transition: all 0.15s;
+            text-align: left;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .mode-btn:hover {
+            background: var(--glass-highlight);
+            color: var(--text-primary);
+            border-color: var(--glass-highlight);
+        }
+
+        .mode-btn.active {
+            background: var(--accent-dim);
+            color: var(--accent);
+            border-color: rgba(126, 184, 255, 0.3);
+        }
+
+        .mode-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: currentColor;
+            flex-shrink: 0;
+        }
+
+        /* BOTTOM BAR */
+        #bottombar {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--glass-bg);
+            border: 0.5px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 8px 16px;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            font-size: 10px;
+            color: var(--text-muted);
+            letter-spacing: 0.06em;
+            white-space: nowrap;
+        }
+
+        .key-hint {
+            color: var(--text-secondary);
+        }
+
+        .key-hint kbd {
+            display: inline-block;
+            background: var(--glass-highlight);
+            border: 0.5px solid var(--glass-border);
+            border-radius: 3px;
+            padding: 1px 5px;
+            font-family: var(--font-ui);
+            font-size: 9px;
+            color: var(--text-primary);
+            margin: 0 2px;
+        }
+
+        .sep {
+            color: var(--text-muted);
+            opacity: 0.3;
+        }
+
+        /* STATUS DOT */
+        #status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--success);
+            box-shadow: 0 0 8px var(--success);
+            animation: pulse-dot 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse-dot {
+
+            0%,
+            100% {
+                opacity: 1
+            }
+
+            50% {
+                opacity: 0.4
+            }
+        }
+
+        /* LOADING */
+        #loading {
+            position: fixed;
+            inset: 0;
+            z-index: 999;
+            background: #02020a;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.8s ease;
+        }
+
+        #loading.fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .loading-title {
+            font-size: 11px;
+            letter-spacing: 0.3em;
+            color: var(--accent);
+            margin-bottom: 24px;
+        }
+
+        .loading-bar-bg {
+            width: 200px;
+            height: 1px;
+            background: var(--glass-border);
+            border-radius: 1px;
+            overflow: hidden;
+        }
+
+        .loading-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--accent);
+            border-radius: 1px;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 8px var(--accent);
+        }
+
+        .loading-sub {
+            font-size: 9px;
+            letter-spacing: 0.12em;
+            color: var(--text-muted);
+            margin-top: 12px;
+        }
+
+        /* WEBGPU WARNING */
+        #webgpu-warning {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: #02020a;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 16px;
+            font-size: 11px;
+            letter-spacing: 0.1em;
+            color: var(--danger);
+            text-align: center;
+            padding: 40px;
+        }
+
+        #webgpu-warning .warn-title {
+            font-size: 13px;
+            letter-spacing: 0.2em;
+        }
+
+        #webgpu-warning .warn-sub {
+            color: var(--text-secondary);
+            max-width: 400px;
+            line-height: 1.8;
+        }
+
+        /* GOD RAYS */
+        .god-rays {
+            position: fixed;
+            top: -10%;
+            left: -10%;
+            width: 120%;
+            height: 120%;
+            pointer-events: none;
+            background: repeating-conic-gradient(from 180deg at 50% -10%,
+                    transparent 0deg,
+                    rgba(130, 200, 255, 0.07) 5deg,
+                    transparent 10deg,
+                    transparent 25deg,
+                    rgba(140, 210, 255, 0.04) 30deg,
+                    transparent 35deg);
+            mix-blend-mode: screen;
+            z-index: 10;
+            opacity: 0;
+            transition: opacity 2.5s ease;
+            animation: raySway 12s ease-in-out infinite alternate;
+            mask-image: linear-gradient(to bottom, black 20%, transparent 90%);
+            -webkit-mask-image: linear-gradient(to bottom, black 20%, transparent 90%);
+        }
+
+        body.mode-whale .god-rays {
+            opacity: 1;
+        }
+
+        @keyframes raySway {
+            0% {
+                transform: rotate(-3deg) scale(1.1);
+            }
+
+            100% {
+                transform: rotate(3deg) scale(1.1);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="webgpu-warning">
+        <div class="warn-title">WEBGPU NOT AVAILABLE</div>
+        <div class="warn-sub">AetherMorph requires WebGPU. Use Chrome 113+ with hardware acceleration enabled in
+            chrome://settings/system</div>
+    </div>
+
+    <div id="loading">
+        <div class="loading-title">AETHERMORPH</div>
+        <div class="loading-bar-bg">
+            <div class="loading-bar-fill" id="loading-fill"></div>
+        </div>
+        <div class="loading-sub" id="loading-sub">initializing webgpu...</div>
+    </div>
+
+    <div class="god-rays"></div>
+
+    <div id="canvas-container"></div>
+
+    <div id="topbar">
+        <div class="topbar-logo">AETHERMORPH</div>
+        <button class="topbar-btn active" id="btn-boids">BOIDS</button>
+        <button class="topbar-btn" id="btn-galaxy">GALAXY</button>
+        <button class="topbar-btn" id="btn-vortex">VORTEX</button>
+        <button class="topbar-btn" id="btn-whale">WHALE</button>
+        <button class="topbar-btn" id="btn-reset">RESET</button>
+    </div>
+
+    <div id="panel-left">
+        <div class="glass-card">
+            <div class="card-title">Performance</div>
+            <div class="stat-row"><span class="stat-label">FPS</span><span class="stat-value good"
+                    id="stat-fps">—</span></div>
+            <div class="stat-row"><span class="stat-label">PARTICLES</span><span class="stat-value accent"
+                    id="stat-count">1,00,000</span></div>
+            <div class="stat-row"><span class="stat-label">FRAME</span><span class="stat-value" id="stat-frame">—</span>
+            </div>
+            <div class="stat-row"><span class="stat-label">RENDERER</span><span class="stat-value accent">WebGPU</span>
+            </div>
+        </div>
+        <div class="glass-card">
+            <div class="card-title">Simulation</div>
+            <div class="slider-row">
+                <div class="slider-label"><span>PARTICLES</span><span id="val-count">100k</span></div>
+                <input type="range" id="sl-count" min="10000" max="1000000" step="10000" value="100000">
+            </div>
+            <div class="slider-row">
+                <div class="slider-label"><span>SEPARATION</span><span id="val-sep">0.35</span></div>
+                <input type="range" id="sl-sep" min="0" max="1" step="0.01" value="0.35">
+            </div>
+            <div class="slider-row">
+                <div class="slider-label"><span>COHESION</span><span id="val-coh">0.15</span></div>
+                <input type="range" id="sl-coh" min="0" max="1" step="0.01" value="0.15">
+            </div>
+            <div class="slider-row">
+                <div class="slider-label"><span>ALIGNMENT</span><span id="val-ali">0.25</span></div>
+                <input type="range" id="sl-ali" min="0" max="1" step="0.01" value="0.25">
+            </div>
+            <div class="slider-row">
+                <div class="slider-label"><span>SPEED</span><span id="val-spd">0.50</span></div>
+                <input type="range" id="sl-spd" min="0.1" max="10" step="0.05" value="0.5">
+            </div>
+            <div class="slider-row">
+                <div class="slider-label"><span>RADIUS</span><span id="val-rad">0.40</span></div>
+                <input type="range" id="sl-rad" min="0.05" max="1" step="0.01" value="0.4">
+            </div>
+            <div class="slider-row">
+                <div class="slider-label"><span>PARTICLE SIZE</span><span id="val-size">0.5</span></div>
+                <input type="range" id="sl-size" min="0.5" max="5.0" step="0.25" value="0.5">
+            </div>
+        </div>
+    </div>
+
+    <div id="panel-right">
+        <div class="glass-card">
+            <div class="card-title">Render Mode</div>
+            <button class="mode-btn active" data-mode="additive">
+                <div class="mode-dot"></div>ADDITIVE GLOW
+            </button>
+            <button class="mode-btn" data-mode="normal">
+                <div class="mode-dot"></div>NORMAL
+            </button>
+            <button class="mode-btn" data-mode="heat">
+                <div class="mode-dot"></div>HEAT MAP
+            </button>
+            <button class="mode-btn" data-mode="depth">
+                <div class="mode-dot"></div>DEPTH FIELD
+            </button>
+        </div>
+        <div class="glass-card" style="margin-top:8px">
+            <div class="card-title">Rotation</div>
+            <div class="stat-row"><span class="stat-label">X</span><span class="stat-value" id="rot-x">0.0°</span></div>
+            <div class="stat-row"><span class="stat-label">Y</span><span class="stat-value" id="rot-y">0.0°</span></div>
+            <div class="stat-row"><span class="stat-label">Z</span><span class="stat-value" id="rot-z">0.0°</span></div>
+            <div class="stat-row" style="margin-top:4px">
+                <span class="stat-label">AUTO-SPIN</span>
+                <button class="topbar-btn" id="btn-spin" style="padding:3px 8px;font-size:9px">OFF</button>
+            </div>
+        </div>
+        <div class="glass-card" style="margin-top:8px">
+            <div class="card-title">Capture</div>
+            <button class="mode-btn" id="btn-scan" style="margin-bottom:0">
+                <div class="mode-dot"></div>SCAN OBJECT
+            </button>
+        </div>
+    </div>
+
+    <div id="bottombar">
+        <div id="status-dot"></div>
+        <span class="key-hint"><kbd>DRAG</kbd> rotate</span>
+        <span class="sep">|</span>
+        <span class="key-hint"><kbd>SCROLL</kbd> zoom</span>
+        <span class="sep">|</span>
+        <span class="key-hint"><kbd>R</kbd> reset view</span>
+        <span class="sep">|</span>
+        <span class="key-hint"><kbd>SPACE</kbd> pause</span>
+        <span class="sep">|</span>
+        <span class="key-hint"><kbd>F</kbd> fullscreen</span>
+    </div>
+
+    <script type="module" src="/src/main.jsx"></script>
+</body>
+
+</html>
